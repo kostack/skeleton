@@ -5,10 +5,10 @@ import java.time.Instant
 
 data class TaskResponse(
   val identifier: String,
-  val projectId: String,
   val title: String,
   val status: TaskStatus,
   val assignee: TaskAssigneeResponse?,
+  val createdBy: TaskCreatorResponse?,
   val createdAt: Instant,
   val lastModifiedAt: Instant
 )

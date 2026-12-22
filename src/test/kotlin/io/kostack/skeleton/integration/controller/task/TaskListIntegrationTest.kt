@@ -2,7 +2,6 @@ package io.kostack.skeleton.integration.controller.task
 
 import io.github.kostack.database_tools.paginator.Pagination
 import io.kostack.skeleton.controller.task.response.TaskListResponse
-import io.kostack.skeleton.db.r2dbc.model.Project
 import io.kostack.skeleton.db.r2dbc.model.Task
 import io.kostack.skeleton.integration.BaseIntegrationTest
 import kotlinx.coroutines.test.runTest
@@ -12,18 +11,21 @@ import org.springframework.test.web.reactive.server.expectBody
 import kotlin.test.assertEquals
 
 /**
- * Fixtures:
- * - project_1 holds task_1 (TODO, user_1), task_2 (IN_PROGRESS, user_2), task_3 (DONE, user_1)
- * - and task_4 (TODO, unassigned)
- * - project_2 holds task_5 (TODO, user_1); project_3 holds no tasks
+ * Fixtures (creator → assignee):
+ * - task_1 TODO user_1 → user_1; task_2 IN_PROGRESS user_1 → user_2; task_3 TODO user_1 → unassigned
+ * - task_4 DONE user_2 → user_1; task_5 TODO user_2 → unassigned
+ * - user_1 sees task_1..task_4, user_2 sees task_2, task_4 and task_5, user_3 sees nothing
  */
 class TaskListIntegrationTest : BaseIntegrationTest() {
-  private fun project(reference: Int): Project = references.getReference<Project>("project_$reference")
-
   private fun task(reference: Int): Task = references.getReference<Task>("task_$reference")
 
-  private suspend fun list(vararg params: Pair<String, String>): Pagination<TaskListResponse>? =
-    clientFor(user("user-1"))
+  private fun identifiers(vararg references: Int): Set<String> = references.map { task(it).identifier }.toSet()
+
+  private suspend fun list(
+    identity: String,
+    vararg params: Pair<String, String>
+  ): Pagination<TaskListResponse>? =
+    clientFor(user(identity))
       .get()
       .uri { builder ->
         builder.path("/api/v1/tasks")
@@ -38,70 +40,55 @@ class TaskListIntegrationTest : BaseIntegrationTest() {
       .responseBody
 
   @Test
-  fun `list returns only the tasks of the project`() =
+  fun `list returns the tasks the user created or is assigned to`() =
     runTest {
-      val response = list("projectId" to project(1).identifier)
+      val response = list("user-1")
 
       assertEquals(4, response?.total)
-      assertEquals(
-        setOf(task(1).identifier, task(2).identifier, task(3).identifier, task(4).identifier),
-        response?.content?.map { it.identifier }?.toSet()
-      )
-      assertEquals(setOf(project(1).identifier), response?.content?.map { it.projectId }?.toSet())
+      assertEquals(identifiers(1, 2, 3, 4), response?.content?.map { it.identifier }?.toSet())
+      assertEquals("user-2", response?.content?.single { it.identifier == task(4).identifier }?.createdBy)
+    }
+
+  @Test
+  fun `list of another user returns only that user's tasks`() =
+    runTest {
+      assertEquals(identifiers(2, 4, 5), list("user-2")?.content?.map { it.identifier }?.toSet())
+    }
+
+  @Test
+  fun `list of a user without tasks is empty`() =
+    runTest {
+      assertEquals(0, list("user-3")?.total)
     }
 
   @Test
   fun `list filters by assignee`() =
     runTest {
-      val response = list("projectId" to project(1).identifier, "assigneeId" to "user-1")
+      val response = list("user-1", "assigneeId" to "user-1")
 
-      assertEquals(setOf(task(1).identifier, task(3).identifier), response?.content?.map { it.identifier }?.toSet())
+      assertEquals(identifiers(1, 4), response?.content?.map { it.identifier }?.toSet())
+    }
+
+  @Test
+  fun `list filter by assignee does not reveal other users' tasks`() =
+    runTest {
+      assertEquals(0, list("user-3", "assigneeId" to "user-1")?.total)
     }
 
   @Test
   fun `list filters by status`() =
     runTest {
-      val response = list("projectId" to project(1).identifier, "status" to "TODO")
+      val response = list("user-1", "status" to "TODO")
 
-      assertEquals(setOf(task(1).identifier, task(4).identifier), response?.content?.map { it.identifier }?.toSet())
+      assertEquals(identifiers(1, 3), response?.content?.map { it.identifier }?.toSet())
     }
 
   @Test
   fun `list combines filters with AND`() =
     runTest {
-      val response = list("projectId" to project(1).identifier, "assigneeId" to "user-1", "status" to "TODO")
+      val response = list("user-1", "assigneeId" to "user-1", "status" to "TODO")
 
       assertEquals(listOf(task(1).identifier), response?.content?.map { it.identifier })
-    }
-
-  @Test
-  fun `list of a project without tasks is empty`() =
-    runTest {
-      assertEquals(0, list("projectId" to project(3).identifier)?.total)
-    }
-
-  @Test
-  fun `list of an unknown project returns 404`() =
-    runTest {
-      clientFor(user("user-1"))
-        .get()
-        .uri { it.path("/api/v1/tasks").queryParam("projectId", "does-not-exist").build() }
-        .accept(MediaType.APPLICATION_JSON)
-        .exchange()
-        .expectStatus()
-        .isNotFound
-    }
-
-  @Test
-  fun `list without projectId returns 400`() =
-    runTest {
-      clientFor(user("user-1"))
-        .get()
-        .uri("/api/v1/tasks")
-        .accept(MediaType.APPLICATION_JSON)
-        .exchange()
-        .expectStatus()
-        .isBadRequest
     }
 
   @Test
@@ -109,21 +96,15 @@ class TaskListIntegrationTest : BaseIntegrationTest() {
     runTest {
       clientFor(user("user-1"))
         .get()
-        .uri {
-          it
-            .path(
-              "/api/v1/tasks"
-            ).queryParam("projectId", project(1).identifier)
-            .queryParam("status", "LATER")
-            .build()
-        }.accept(MediaType.APPLICATION_JSON)
+        .uri { it.path("/api/v1/tasks").queryParam("status", "LATER").build() }
+        .accept(MediaType.APPLICATION_JSON)
         .exchange()
         .expectStatus()
         .isBadRequest
     }
 
   @Test
-  fun `missing token is rejected`() {
+  fun `list without token returns 401`() {
     webTestClient
       .get()
       .uri("/api/v1/tasks")

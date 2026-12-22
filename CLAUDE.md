@@ -120,8 +120,10 @@ or `GridQueryBuilder` directly; handlers, resolvers and fixtures may do so.
 - Public IDs: expose a UUID string `identifier`, never the numeric `id` (R2DBC) or the Mongo `_id`.
 - R2DBC entities have `@Id id: Long?`, `identifier: String = UUID.randomUUID().toString()`,
   `@CreatedDate createdAt`, `@LastModifiedDate lastModifiedAt` (`Instant`), and `@Version version: Long?`
-  for optimistic locking. Only creator-private entities have `createdBy: String` (the user's
-  identity).
+  for optimistic locking. Entities whose access depends on their creator (creator-private ones, or
+  ones shared with related users such as an assignee) have `createdBy: String`, the creator's
+  identity. The create handler sets it from the authenticated user (not `@CreatedBy` auditing);
+  it is never part of a request and updates never change it.
 - Entity enums live in `db/r2dbc/enums/` and are stored by name in a `VARCHAR` column.
 - References store the internal `Long` id of another R2DBC entity (with a foreign key), or a user's
   `identity` string (MongoDB, no foreign key).

@@ -6,7 +6,6 @@ import io.github.kostack.database_tools.r2dbc.grid.GridQueryBuilder
 import io.github.kostack.database_tools.r2dbc.grid.dsl.table
 import io.kostack.skeleton.controller.task.filter.TaskListFilter
 import io.kostack.skeleton.controller.task.response.TaskListResponse
-import io.kostack.skeleton.db.r2dbc.model.Project
 import io.kostack.skeleton.db.r2dbc.model.Task
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service
@@ -18,16 +17,13 @@ class TaskListHandler(
   suspend operator fun invoke(
     pageable: Pageable,
     filter: TaskListFilter,
-    project: Project
+    identity: String
   ): Pagination<TaskListResponse> {
     val pageRequest = pageable.toPageRequest(TaskListFilter::class)
-    val taskTable = table<Task>("t")
-    val projectTable = table<Project>("p")
+    val task = table<Task>("t")
     return queryBuilder
-      .from(taskTable)
-      .join(projectTable)
-      .on(taskTable[Task::projectId] eq projectTable[Project::id])
-      .where(taskTable[Task::projectId] eq requireNotNull(project.id))
+      .from(task)
+      .where((task[Task::createdBy] eq identity) or (task[Task::assigneeId] eq identity))
       .fetchPage<TaskListResponse>(filter, pageRequest)
   }
 }

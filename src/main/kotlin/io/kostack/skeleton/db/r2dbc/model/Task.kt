@@ -13,10 +13,10 @@ import java.util.UUID
 data class Task(
   @Id val id: Long? = null,
   val identifier: String = UUID.randomUUID().toString(),
-  val projectId: Long,
   val title: String,
   val status: TaskStatus = TaskStatus.TODO,
   val assigneeId: String? = null,
+  val createdBy: String,
   @CreatedDate val createdAt: Instant = Instant.now(),
   @LastModifiedDate val lastModifiedAt: Instant = Instant.now(),
   @Version val version: Long? = null

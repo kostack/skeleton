@@ -1,9 +1,9 @@
 package io.kostack.skeleton.integration.controller.task
 
 import io.kostack.skeleton.controller.task.response.TaskAssigneeResponse
+import io.kostack.skeleton.controller.task.response.TaskCreatorResponse
 import io.kostack.skeleton.controller.task.response.TaskResponse
 import io.kostack.skeleton.db.r2dbc.enums.TaskStatus
-import io.kostack.skeleton.db.r2dbc.model.Project
 import io.kostack.skeleton.db.r2dbc.model.Task
 import io.kostack.skeleton.integration.BaseIntegrationTest
 import kotlinx.coroutines.test.runTest
@@ -16,15 +16,15 @@ import kotlin.test.assertNull
 
 /**
  * Fixtures:
- * - project_1 holds task_2 (IN_PROGRESS, assigned to user_2 "Bob Example") and task_4 (TODO, unassigned)
+ * - user_1 is user-1 "Alice Example", user_2 is user-2 "Bob Example", user_3 has no tasks
+ * - task_2 (IN_PROGRESS) is created by user_1 and assigned to user_2
+ * - task_3 (TODO) is created by user_1 and unassigned
  */
 class TaskGetIntegrationTest : BaseIntegrationTest() {
-  private fun project(reference: Int): Project = references.getReference<Project>("project_$reference")
-
   private fun task(reference: Int): Task = references.getReference<Task>("task_$reference")
 
   @Test
-  fun `get returns the task with its project and assignee summary`() =
+  fun `creator gets the task with its assignee and creator summaries`() =
     runTest {
       val task = task(2)
 
@@ -38,11 +38,25 @@ class TaskGetIntegrationTest : BaseIntegrationTest() {
         .expectBody<TaskResponse>()
         .value { response ->
           assertEquals(task.identifier, response?.identifier)
-          assertEquals(project(1).identifier, response?.projectId)
           assertEquals(task.title, response?.title)
           assertEquals(TaskStatus.IN_PROGRESS, response?.status)
           assertEquals(TaskAssigneeResponse(id = "user-2", name = "Bob Example"), response?.assignee)
+          assertEquals(TaskCreatorResponse(id = "user-1", name = "Alice Example"), response?.createdBy)
         }
+    }
+
+  @Test
+  fun `assignee gets the task`() =
+    runTest {
+      clientFor(user("user-2"))
+        .get()
+        .uri("/api/v1/tasks/{taskId}", task(2).identifier)
+        .accept(MediaType.APPLICATION_JSON)
+        .exchange()
+        .expectStatus()
+        .isOk
+        .expectBody<TaskResponse>()
+        .value { response -> assertEquals(task(2).identifier, response?.identifier) }
     }
 
   @Test
@@ -50,7 +64,7 @@ class TaskGetIntegrationTest : BaseIntegrationTest() {
     runTest {
       clientFor(user("user-1"))
         .get()
-        .uri("/api/v1/tasks/{taskId}", task(4).identifier)
+        .uri("/api/v1/tasks/{taskId}", task(3).identifier)
         .accept(MediaType.APPLICATION_JSON)
         .exchange()
         .expectStatus()
@@ -60,7 +74,7 @@ class TaskGetIntegrationTest : BaseIntegrationTest() {
     }
 
   @Test
-  fun `get does not expose the assignee's email`() =
+  fun `get does not expose users' emails`() =
     runTest {
       clientFor(user("user-1"))
         .get()
@@ -74,6 +88,18 @@ class TaskGetIntegrationTest : BaseIntegrationTest() {
     }
 
   @Test
+  fun `get by a user who is neither creator nor assignee returns 403`() =
+    runTest {
+      clientFor(user("user-3"))
+        .get()
+        .uri("/api/v1/tasks/{taskId}", task(2).identifier)
+        .accept(MediaType.APPLICATION_JSON)
+        .exchange()
+        .expectStatus()
+        .isForbidden
+    }
+
+  @Test
   fun `get unknown task returns 404`() =
     runTest {
       clientFor(user("user-1"))
@@ -84,4 +110,14 @@ class TaskGetIntegrationTest : BaseIntegrationTest() {
         .expectStatus()
         .isNotFound
     }
+
+  @Test
+  fun `get without token returns 401`() {
+    webTestClient
+      .get()
+      .uri("/api/v1/tasks/{taskId}", task(2).identifier)
+      .exchange()
+      .expectStatus()
+      .isUnauthorized
+  }
 }
