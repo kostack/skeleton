@@ -8,11 +8,9 @@ import org.springframework.web.cors.reactive.CorsConfigurationSource
 import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource
 
 @Configuration
-internal class CorsConfig(
-  private val corsProperties: CorsProperties
-) {
+internal class CorsConfig {
   @Bean
-  fun corsConfigurationSource(): CorsConfigurationSource {
+  fun corsConfigurationSource(corsProperties: CorsProperties): CorsConfigurationSource {
     val config =
       CorsConfiguration().apply {
         allowedOriginPatterns = corsProperties.allowedOriginPatterns

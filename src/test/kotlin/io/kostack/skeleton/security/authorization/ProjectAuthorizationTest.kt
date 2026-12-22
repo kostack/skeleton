@@ -1,4 +1,4 @@
-package io.kostack.skeleton.controller.project.authorization
+package io.kostack.skeleton.security.authorization
 
 import io.kostack.skeleton.db.mongodb.model.User
 import io.kostack.skeleton.db.r2dbc.model.Project

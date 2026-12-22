@@ -18,13 +18,13 @@ Use its README, build files and configuration for setup, profiles and project-sp
 ```text
 controller/<resource>/
   <Resource>Controller.kt        One REST controller per resource, with suspend fun <verb>Action handlers
-  handler/                       <Resource><Action>Handler (@Service, suspend operator fun invoke)
+  handler/                       <Action><Resource>Handler (@Service, suspend operator fun invoke)
   request/                       <Resource>CreateRequest, <Resource>UpdateRequest (validated HTTP bodies)
   response/                      <Resource>Response, <Resource>ListResponse, ResponseExtensions.kt
   filter/                        <Resource>ListFilter (query/sort definition for list endpoints)
   resolver/                      <Resource>ArgumentResolver (loads path entities; a @Component,
                                  registered automatically, never in WebFluxConfig)
-  authorization/                 <Resource>Authorization (@Component("<resource>Auth"))
+security/authorization/          <Resource>Authorization (@Component("<resource>Auth"), @PreAuthorize rules)
 db/r2dbc/{model,repository}      MySQL entities (@Table) and CoroutineCrudRepository
 db/mongodb/{model,repository}    Mongo documents (@Document) and CoroutineCrudRepository
 fixture/{r2dbc,mongodb}          AbstractFixture subclasses, ordered with @Order
@@ -144,9 +144,9 @@ or `GridQueryBuilder` directly; handlers, resolvers and fixtures may do so.
   ownership scoping and concurrent writes when relevant. 
 - Unit tests (JUnit 5 + MockK, `runTest`) mirror the main package. Use the `spring-unit-tests` skill
   when available.
-  In `controller/`, only authorization classes get unit tests; controllers, handlers and resolvers
-  are covered by the HTTP integration tests. Outside `controller/`, unit test classes with their own
-  logic, such as `security/`.
+  Nothing in `controller/` gets unit tests; controllers, handlers and resolvers are covered by the
+  HTTP integration tests. Outside `controller/`, unit test classes with their own logic, such as
+  `security/` (including the authorization classes in `security/authorization/`).
 - Test names are backtick sentences: `` `list combines filters with AND` ``.
 - Fixtures load only with the `test` and `shell` profiles. Document the fixture data each test
   class relies on in its KDoc. References can't be replaced (`setReference` throws): a fixture that

@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.context.event.EventListener
 import org.springframework.data.mongodb.config.EnableReactiveMongoAuditing
 import org.springframework.data.mongodb.core.ReactiveMongoTemplate
+import org.springframework.data.mongodb.core.index.IndexDefinition
 import org.springframework.data.mongodb.core.index.MongoPersistentEntityIndexResolver
 import org.springframework.data.mongodb.core.mapping.Document
 import org.springframework.data.mongodb.core.mapping.MongoMappingContext
@@ -21,25 +22,33 @@ class MongoDbConfig(
 ) {
   @EventListener(ApplicationReadyEvent::class)
   fun onApplicationReady() {
-    initIndices()
+    initIndices().blockLast()
   }
 
   @EventListener(FixtureLoadEvent::class)
   fun onFixtureLoad() {
-    initIndices()
+    initIndices().blockLast()
   }
 
-  fun initIndices() {
-    val resolver = MongoPersistentEntityIndexResolver(mongoMappingContext)
+  fun initIndices(): Flux<String> =
     Flux
-      .fromIterable(
-        mongoMappingContext.persistentEntities
-          .filter { it.isAnnotationPresent(Document::class.java) }
-      ).flatMap { entity ->
+      .fromIterable(mongoMappingContext.persistentEntities)
+      .filter { it.isAnnotationPresent(Document::class.java) }
+      .flatMap { entity ->
         val indexOps = mongoTemplate.indexOps(entity.type)
         Flux
-          .fromIterable(resolver.resolveIndexFor(entity.type))
+          .fromIterable(resolveIndices(entity.type))
           .flatMap { indexDefinition -> indexOps.createIndex(indexDefinition) }
-      }.blockLast()
+      }
+
+  fun resolveIndices(type: Class<*>): List<IndexDefinition> {
+    val entity = mongoMappingContext.getRequiredPersistentEntity(type)
+    val embeddedDocumentPaths =
+      entity
+        .filter { it.isEntity && it.actualType.isAnnotationPresent(Document::class.java) }
+        .map { "${it.fieldName}." }
+    return MongoPersistentEntityIndexResolver(mongoMappingContext)
+      .resolveIndexFor(type)
+      .filter { index -> index.indexKeys.keys.none { key -> embeddedDocumentPaths.any { key.startsWith(it) } } }
   }
 }
