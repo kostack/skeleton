@@ -15,11 +15,5 @@ data class User(
   val roles: List<String>,
   @Version val version: Long? = null
 ) : JwtUser {
-  override fun claims(): Map<String, Any> =
-    buildMap {
-      put("identity", identity)
-      put("name", name)
-      put("email", email)
-      put("roles", roles)
-    }
+  override fun claims(): Map<String, Any> = mapOf("roles" to roles)
 }

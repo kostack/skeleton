@@ -1,7 +1,7 @@
 package io.kostack.skeleton.controller.task.resolver
 
-import io.github.kostack.spring_tools.controller.resolver.MethodArgumentResolver
 import io.github.kostack.spring_tools.controller.resolver.ResolvedArgument
+import io.github.kostack.spring_tools.controller.resolver.getPathParameter
 import io.kostack.skeleton.db.r2dbc.model.Task
 import io.kostack.skeleton.db.r2dbc.repository.TaskRepository
 import kotlinx.coroutines.reactor.mono
@@ -17,8 +17,7 @@ import reactor.core.publisher.Mono
 @Component
 class TaskArgumentResolver(
   private val taskRepository: TaskRepository
-) : HandlerMethodArgumentResolver,
-  MethodArgumentResolver {
+) : HandlerMethodArgumentResolver {
   override fun supportsParameter(parameter: MethodParameter): Boolean =
     parameter.hasParameterAnnotation(ResolvedArgument::class.java) &&
       parameter.parameterType == Task::class.java
@@ -29,7 +28,7 @@ class TaskArgumentResolver(
     exchange: ServerWebExchange
   ): Mono<Any> =
     mono {
-      val identifier = getPathParameter<String>("taskId", exchange)
+      val identifier = exchange.getPathParameter<String>("taskId")
       return@mono taskRepository.findByIdentifier(identifier) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
     }
 }

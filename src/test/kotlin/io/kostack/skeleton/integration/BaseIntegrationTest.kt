@@ -50,11 +50,8 @@ abstract class BaseIntegrationTest {
       dataFixtureManager.loadFixtures(true)
     }
 
-  protected suspend fun user(
-    identity: String,
-    claims: Map<String, Any> = emptyMap()
-  ): User {
-    val user = userProvider.load(identity, claims)
+  protected suspend fun user(identity: String): User {
+    val user = userProvider.load(identity, emptyMap())
     return checkNotNull(user as? User) { "UserProvider returned no User for $identity: $user" }
   }
 

@@ -1,7 +1,6 @@
 package io.kostack.skeleton.controller.me
 
 import io.kostack.skeleton.controller.me.response.MeResponse
-import io.kostack.skeleton.controller.me.response.toMeResponse
 import io.kostack.skeleton.db.mongodb.model.User
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -22,5 +21,5 @@ class MeController {
   @GetMapping(version = "1+", produces = [MediaType.APPLICATION_JSON_VALUE])
   suspend fun getAction(
     @AuthenticationPrincipal user: User
-  ): MeResponse = user.toMeResponse()
+  ): MeResponse = MeResponse.from(user)
 }

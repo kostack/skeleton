@@ -1,8 +1,7 @@
 package io.kostack.skeleton.integration.controller.task
 
-import io.kostack.skeleton.controller.task.response.TaskAssigneeResponse
-import io.kostack.skeleton.controller.task.response.TaskCreatorResponse
 import io.kostack.skeleton.controller.task.response.TaskResponse
+import io.kostack.skeleton.controller.task.response.TaskUserResponse
 import io.kostack.skeleton.db.r2dbc.enums.TaskStatus
 import io.kostack.skeleton.db.r2dbc.model.Task
 import io.kostack.skeleton.integration.BaseIntegrationTest
@@ -40,8 +39,8 @@ class TaskGetIntegrationTest : BaseIntegrationTest() {
           assertEquals(task.identifier, response?.identifier)
           assertEquals(task.title, response?.title)
           assertEquals(TaskStatus.IN_PROGRESS, response?.status)
-          assertEquals(TaskAssigneeResponse(id = "user-2", name = "Bob Example"), response?.assignee)
-          assertEquals(TaskCreatorResponse(id = "user-1", name = "Alice Example"), response?.createdBy)
+          assertEquals(TaskUserResponse(id = "user-2", name = "Bob Example"), response?.assignee)
+          assertEquals(TaskUserResponse(id = "user-1", name = "Alice Example"), response?.createdBy)
         }
     }
 

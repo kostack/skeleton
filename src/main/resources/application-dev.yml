@@ -8,7 +8,3 @@ cors:
     - "http://localhost:*"
     # Sandboxed iframes and file:// pages, e.g. a locally opened HTML client
     - "null"
-
-kostack-security:
-  query-parameter:
-    enabled: true

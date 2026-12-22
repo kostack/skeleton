@@ -3,12 +3,11 @@ package io.kostack.skeleton.security
 import io.kostack.skeleton.db.mongodb.model.User
 import io.kostack.skeleton.db.mongodb.repository.UserRepository
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 class UserProviderImplTest {
@@ -16,11 +15,11 @@ class UserProviderImplTest {
   private val userProvider = UserProviderImpl(userRepository)
 
   @Test
-  fun `load returns the stored user and ignores the roles claim`() =
+  fun `load returns the stored user and ignores the claims`() =
     runTest {
       val stored =
         User(
-          id = "user-id-1",
+          id = "id-1",
           identity = "user-1",
           name = "Alice",
           email = "user-1@example.com",
@@ -28,37 +27,17 @@ class UserProviderImplTest {
         )
       coEvery { userRepository.findByIdentity("user-1") } returns stored
 
-      val result = userProvider.load("user-1", mapOf("roles" to listOf("ROLE_ADMIN")))
+      val result = userProvider.load("user-1", mapOf("roles" to listOf("ROLE_ADMIN"), "name" to "Mallory"))
 
       assertEquals(stored, result)
     }
 
   @Test
-  fun `load builds a user from the token claims when the user is not stored`() =
+  fun `load returns null for an unknown user and saves nothing`() =
     runTest {
       coEvery { userRepository.findByIdentity("user-9") } returns null
 
-      val result =
-        userProvider.load(
-          "user-9",
-          mapOf("name" to "Nina", "email" to "user-9@example.com", "roles" to listOf("ROLE_USER"))
-        )
-
-      val user = assertIs<User>(result)
-      assertNull(user.id)
-      assertEquals("user-9", user.identity)
-      assertEquals("Nina", user.name)
-      assertEquals("user-9@example.com", user.email)
-      assertEquals(listOf("ROLE_USER"), user.roles)
-    }
-
-  @Test
-  fun `load rejects an unknown user whose token has no roles claim`() =
-    runTest {
-      coEvery { userRepository.findByIdentity("user-9") } returns null
-
-      assertThrows<IllegalArgumentException> {
-        userProvider.load("user-9", emptyMap())
-      }
+      assertNull(userProvider.load("user-9", mapOf("roles" to listOf("ROLE_USER"))))
+      coVerify(exactly = 0) { userRepository.save(any()) }
     }
 }

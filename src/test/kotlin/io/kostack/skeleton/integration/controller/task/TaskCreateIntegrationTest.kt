@@ -1,9 +1,8 @@
 package io.kostack.skeleton.integration.controller.task
 
 import io.github.kostack.spring_tools.dto.ApiValidation
-import io.kostack.skeleton.controller.task.response.TaskAssigneeResponse
-import io.kostack.skeleton.controller.task.response.TaskCreatorResponse
 import io.kostack.skeleton.controller.task.response.TaskResponse
+import io.kostack.skeleton.controller.task.response.TaskUserResponse
 import io.kostack.skeleton.db.r2dbc.enums.TaskStatus
 import io.kostack.skeleton.db.r2dbc.repository.TaskRepository
 import io.kostack.skeleton.integration.BaseIntegrationTest
@@ -46,7 +45,7 @@ class TaskCreateIntegrationTest : BaseIntegrationTest() {
       assertEquals("Write tests", created.title)
       assertEquals(TaskStatus.TODO, created.status)
       assertNull(created.assignee)
-      assertEquals(TaskCreatorResponse(id = "user-1", name = "Alice Example"), created.createdBy)
+      assertEquals(TaskUserResponse(id = "user-1", name = "Alice Example"), created.createdBy)
       val saved = taskRepository.findByIdentifier(created.identifier)
       assertEquals("user-1", saved?.createdBy)
       assertNull(saved?.assigneeId)
@@ -87,7 +86,7 @@ class TaskCreateIntegrationTest : BaseIntegrationTest() {
           .returnResult()
           .responseBody
 
-      assertEquals(TaskAssigneeResponse(id = "user-2", name = "Bob Example"), created?.assignee)
+      assertEquals(TaskUserResponse(id = "user-2", name = "Bob Example"), created?.assignee)
       assertEquals("user-2", taskRepository.findByIdentifier(created!!.identifier)?.assigneeId)
     }
 

@@ -20,7 +20,7 @@ controller/<resource>/
   <Resource>Controller.kt        One REST controller per resource, with suspend fun <verb>Action handlers
   handler/                       <Action><Resource>Handler (@Service, suspend operator fun invoke)
   request/                       <Resource>CreateRequest, <Resource>UpdateRequest (validated HTTP bodies)
-  response/                      <Resource>Response, <Resource>ListResponse, ResponseExtensions.kt
+  response/                      <Resource>Response, <Resource>ListResponse (companion from() factories)
   filter/                        <Resource>ListFilter (query/sort definition for list endpoints)
   resolver/                      <Resource>ArgumentResolver (loads path entities; a @Component,
                                  registered automatically, never in WebFluxConfig)
@@ -45,7 +45,7 @@ or `GridQueryBuilder` directly; handlers, resolvers and fixtures may do so.
   resolved entities and authenticated ownership data as additional arguments, such as
   `resourceCreateHandler(request, user.identity)` and `resourceUpdateHandler(entity, request)`.
   Keep HTTP binding, request validation and success status annotations in controllers. List handlers accept
-  `Pageable` and resource filters; handlers may return response DTOs using the extensions in `response/`.
+  `Pageable` and resource filters; handlers may return response DTOs built with their `from()` factories.
 - Handlers own business validation, reference lookup, list queries and transaction boundaries.
   Handlers throw API exceptions and translate optimistic locking failures into
   `ResponseStatusException(HttpStatus.CONFLICT)`. Controllers delegate directly without catching exceptions.
@@ -88,7 +88,9 @@ or `GridQueryBuilder` directly; handlers, resolvers and fixtures may do so.
 - Get the current user in a handler with `@AuthenticationPrincipal user: User` (the Mongo `User`).
 - Response DTOs are optional. Returning an entity directly is fine; hide internal fields with
   `@JsonIgnore`. If the API shape should differ from the entity,
-  add DTOs and map them with `fun Entity.toResponse()` extensions in `response/ResponseExtensions.kt`.
+  add DTOs and map them with a companion factory on the DTO, such as
+  `companion object { fun from(entity: Entity): EntityResponse }`, called as `EntityResponse.from(entity)`.
+  Do not add mapping extension functions.
   Related entities appear as small summary DTOs named for the resource and relation. A user summary
   holds only `id` (the identity) and `name`; email is exposed only through the current-user endpoint.
 - Name HTTP body DTOs `<Resource><Action>Request` and put them in `controller/<resource>/request/`.

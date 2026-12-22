@@ -4,7 +4,6 @@ import io.github.kostack.spring_tools.dto.ApiValidation
 import io.github.kostack.spring_tools.exception.ValidationException
 import io.kostack.skeleton.controller.task.request.TaskCreateRequest
 import io.kostack.skeleton.controller.task.response.TaskResponse
-import io.kostack.skeleton.controller.task.response.toResponse
 import io.kostack.skeleton.db.mongodb.model.User
 import io.kostack.skeleton.db.mongodb.repository.UserRepository
 import io.kostack.skeleton.db.r2dbc.model.Task
@@ -35,6 +34,6 @@ class TaskCreateHandler(
           createdBy = creator.identity
         )
       )
-    return task.toResponse(assignee = assignee, creator = creator)
+    return TaskResponse.from(task, assignee = assignee, creator = creator)
   }
 }

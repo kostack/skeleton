@@ -1,5 +1,6 @@
 package io.kostack.skeleton.integration.controller.task
 
+import io.github.kostack.spring_tools.dto.ApiValidation
 import io.kostack.skeleton.db.r2dbc.model.Task
 import io.kostack.skeleton.db.r2dbc.repository.TaskRepository
 import io.kostack.skeleton.integration.BaseIntegrationTest
@@ -7,6 +8,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
+import org.springframework.test.web.reactive.server.expectBody
 import kotlin.test.assertEquals
 
 /**
@@ -111,6 +113,28 @@ class TaskUpdateIntegrationTest : BaseIntegrationTest() {
         .exchange()
         .expectStatus()
         .isBadRequest
+
+      assertEquals(task.title, taskRepository.findByIdentifier(task.identifier)?.title)
+    }
+
+  @Test
+  fun `update with a blank title returns 400 and leaves the task unchanged`() =
+    runTest {
+      val task = task(2)
+
+      clientFor(user("user-1"))
+        .put()
+        .uri("/api/v1/tasks/{taskId}", task.identifier)
+        .contentType(MediaType.APPLICATION_JSON)
+        .accept(MediaType.APPLICATION_JSON)
+        .bodyValue(mapOf("title" to "   "))
+        .exchange()
+        .expectStatus()
+        .isBadRequest
+        .expectBody<ApiValidation>()
+        .value { response ->
+          assertEquals(setOf("title"), response?.violations?.map { it.fieldId }?.toSet())
+        }
 
       assertEquals(task.title, taskRepository.findByIdentifier(task.identifier)?.title)
     }

@@ -7,7 +7,7 @@ pluginManagement {
 }
 
 plugins {
-  id("io.github.kostack.settings") version "1.1.2"
+  id("io.github.kostack.settings") version "1.1.3"
 }
 
 rootProject.name = "skeleton"
