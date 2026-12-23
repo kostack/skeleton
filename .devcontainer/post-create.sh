@@ -7,9 +7,9 @@ cd "$(dirname "$0")/.."
 # The Gradle cache volumes are created as root; hand them to the container user.
 sudo chown -R "$(id -u):$(id -g)" "$HOME/.gradle" .gradle
 
-# Create docker/.env with fresh JWT keys if it does not exist yet.
-if [ ! -f docker/.env ]; then
-  cp docker/.env.dist docker/.env
+# Create .env with fresh JWT keys if it does not exist yet.
+if [ ! -f .env ]; then
+  cp .env.dist .env
 
   key_dir="$(mktemp -d)"
   trap 'rm -rf "$key_dir"' EXIT
@@ -21,11 +21,11 @@ if [ ! -f docker/.env ]; then
   sed -i \
     -e "s|^JWT_PRIVATE_KEY=.*|JWT_PRIVATE_KEY=$private_key|" \
     -e "s|^JWT_PUBLIC_KEY=.*|JWT_PUBLIC_KEY=$public_key|" \
-    docker/.env
+    .env
 
-  echo "Created docker/.env with generated JWT keys."
+  echo "Created .env with generated JWT keys."
 else
-  echo "docker/.env already exists; leaving it unchanged."
+  echo ".env already exists; leaving it unchanged."
 fi
 
 # Download Gradle and the project dependencies so the first build is fast.

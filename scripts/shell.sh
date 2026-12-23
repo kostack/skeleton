@@ -9,13 +9,10 @@
 # Always runs with only the "shell" profile; SPRING_PROFILES_ACTIVE from the caller or the env file is ignored.
 set -euo pipefail
 
+# The application imports .env from the working directory, so run from the project root
 cd "$(dirname "$0")/.."
 
 profile="shell"
-
-# Same lookup as Gradle: docker/.env.<profile>, otherwise docker/.env
-env_file="docker/.env.$profile"
-[ -f "$env_file" ] || env_file="docker/.env"
 
 # In the project, the jar built by bootJar (or bootRun); in the Docker image, /var/www/application/app.jar.
 if [ -f build/libs/app.jar ]; then
@@ -25,14 +22,6 @@ elif [ -f app.jar ]; then
 else
   echo "No app.jar found; run ./gradlew bootJar first." >&2
   exit 1
-fi
-
-if [ -f "$env_file" ]; then
-  while IFS= read -r line || [ -n "$line" ]; do
-    line="${line%$'\r'}"
-    [[ -z "$line" || "$line" == \#* || "$line" != *=* ]] && continue
-    export "${line%%=*}=${line#*=}"
-  done < "$env_file"
 fi
 
 export SPRING_PROFILES_ACTIVE="$profile"
