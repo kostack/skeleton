@@ -2,8 +2,13 @@ package io.kostack.skeleton.configuration
 
 import io.github.kostack.fixtures.FixtureLoadEvent
 import org.springframework.boot.context.event.ApplicationReadyEvent
+import org.springframework.boot.persistence.autoconfigure.EntityScanner
+import org.springframework.context.ApplicationContext
+import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.event.EventListener
+import org.springframework.data.annotation.TypeAlias
+import org.springframework.data.mongodb.MongoManagedTypes
 import org.springframework.data.mongodb.config.EnableReactiveMongoAuditing
 import org.springframework.data.mongodb.core.ReactiveMongoTemplate
 import org.springframework.data.mongodb.core.index.IndexDefinition
@@ -50,5 +55,14 @@ class MongoDbConfig(
     return MongoPersistentEntityIndexResolver(mongoMappingContext)
       .resolveIndexFor(type)
       .filter { index -> index.indexKeys.keys.none { key -> embeddedDocumentPaths.any { key.startsWith(it) } } }
+  }
+
+  companion object {
+    @Bean
+    @JvmStatic
+    fun mongoManagedTypes(applicationContext: ApplicationContext): MongoManagedTypes =
+      MongoManagedTypes.fromIterable(
+        EntityScanner(applicationContext).scan(Document::class.java, TypeAlias::class.java)
+      )
   }
 }

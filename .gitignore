@@ -49,9 +49,8 @@ src/main/resources/jwt/*
 mongodb_data/*
 mysql_data/*
 
-docker/.env
+.env
 
-docker/data/**
 .devcontainer/data/**
 .claude/*
 !.claude/skills/
